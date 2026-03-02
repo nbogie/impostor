@@ -4,41 +4,63 @@
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Modern Art Impostor - Game Aid</title>
-  <link rel="stylesheet" type="text/css" href="css/foundation.css" />
-  <script type="text/javascript" src="js/jquery-2.2.3.min.js"></script>
+  <title>Modern Art Impostor - Game Assistant</title>
+  <link rel="stylesheet" type="text/css" href="css/foundation.min.css" />
+  <link rel="stylesheet" type="text/css" href="css/style.css" />
+  <script type="text/javascript" src="js/jquery.min.js"></script>
+  <script type="text/javascript" src="js/what-input.min.js"></script>
   <script type="text/javascript" src="js/foundation.min.js"></script>
-  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/underscore.js/1.8.3/underscore-min.js"></script>
+  <script type="text/javascript" src="js/underscore-min.js"></script>
   <script type="text/javascript" src="js/topics.js"></script>
-  <script type="text/javascript" src="js/game.js"></script>
+  <script type="text/javascript" src="js/modules/state.js"></script>
+  <script type="text/javascript" src="js/modules/logic.js"></script>
+  <script type="text/javascript" src="js/modules/ui/transitions.js"></script>
+  <script type="text/javascript" src="js/modules/ui/players.js"></script>
+  <script type="text/javascript" src="js/modules/ui/emptyState.js"></script>
+  <script type="text/javascript" src="js/modules/ui/screens.js"></script>
+  <script type="text/javascript" src="js/modules/ui/screens/setup.js"></script>
+  <script type="text/javascript" src="js/modules/ui/screens/distribute.js"></script>
+  <script type="text/javascript" src="js/modules/ui/screens/game.js"></script>
+  <script type="text/javascript" src="js/modules/ui/modals.js"></script>
+  <script type="text/javascript" src="js/modules/ui/events/index.js"></script>
+  <script type="text/javascript" src="js/modules/ui.js"></script>
+  <script type="text/javascript" src="js/main.js"></script>
 
 </head>
 <body>
   <div class="row">
-    <div class="large-12 columns"><h1 align='center'>Impostor - Game Aid</h1></div>
+    <div class="large-12 columns">
+      <img src="images/logo.svg" alt="Impostor Spy Logo" class="app-logo">
+      <h1 align='center'>Impostor Game Assistant</h1>
+    </div>
   </div>
-  <div id='screenSetPlayers' class='screen row'>
+  <div id='screenSetPlayers' class='screen row' tabindex="-1" aria-hidden="false">
     
     <div id='playerListDiv' class="large-4 large-offset-4 columns end">
       <div class='row'>
+        <div id="emptyPlayerState" class="empty-state-message">
+          <h3>🎨 The studio is empty</h3>
+          <p>Invite some artists to start!</p>
+        </div>
         <ol id='playerList' class='no-bullet'>
 
         </ol>
       </div>
       <div id='playerListControls' class='row'>
-        <a id="addPlayerButton" class="button small-6">Add player</a>
+        <a id="addPlayerButton" class="button small-6">Add New Player</a>
       </div>
       <div id='gameControls'>
         <div class='row'>
           <div class='button-group expanded'>
-            <a id="randomTopicButton" class="button">Random Topic</a>
-            <a id="setTopicButton" class="button" data-open="topicInputModal">Set Topic</a>
+            <a id="randomTopicButton" class="button">Pick Random Topic</a>
+            <a id="setTopicButton" class="button" data-open="topicInputModal">Set Custom Topic</a>
           </div>
         </div>
 
-        <label>Category: <span id="categoryDisplay">no category chosen...</span></label>
+        <label>Category: <span id="categoryDisplay">No category selected</span></label>
+        <div id="setupErrorMsg" class="form-error-message" aria-live="polite"></div>
         <div class="row">          
-          <a id="distributeTopicButton" class="button success expanded">Next</a>
+          <a id="distributeTopicButton" class="button success expanded">Distribute Roles</a>
         </div>  
 
       </div>
@@ -47,73 +69,82 @@
 
   </div>
 
-<div id='screenDistributeTopic' class='screen row'>
+<div id='screenDistributeTopic' class='screen row' tabindex="-1" aria-hidden="true" style="display:none;">
   <div class="large-4 columns"><h3></h3></div>
   <div class="large-4 columns">
-    <a id="editGameButton" class="button large expanded">Edit Game...</a>
+    <a id="editGameButton" class="button large expanded">Modify Game Settings</a>
     <ul id='playerListForShowTopic'class="no-bullet"></ul>
-    <a id="startButton" class="button large success expanded">Start</a>
+    <a id="startButton" class="button large success expanded">Begin Round</a>
   </div>
 
   <div class="large-4 columns"><h3></h3></div>
 
 </div>
 
-<div id='screenGameInProgress' class='screen row'>
+<div id='screenGameInProgress' class='screen row' tabindex="-1" aria-hidden="true" style="display:none;">
   <div class="large-4 columns"><h3></h3></div>
   <div class="large-4 columns">
 
     <h2>Game Has Started</h2>
     <ul id='playerListForGameInProgress'></ul>
-    <a id='endAndRevealButton' data-open='revealModal' class='button large expanded'>End (Reveal All!)</a>
+    <a id='endAndRevealButton' data-open='revealModal' class='button large expanded'>End Game & Reveal Impostor</a>
   </div>
   <div class="large-4 columns"><h3></h3></div>
 </div>
 
 
-<div id='showRoleModal' class="reveal" data-reveal>
-  <span>Hello, </span><span class='nameDisplay'></span>.
-  <div class="row">
-    <span class='topicDisplayLabel'>
-      <strong>Topic: </strong>
-    </span> 
-    <span class='stat topicDisplay'></span>
+<div id='showRoleModal' class="reveal text-center" data-reveal aria-labelledby="showRoleModalTitle">
+  <div class="role-reveal-card">
+    <span id="showRoleModalTitle" class="sr-only">Player Secret Role Reveal</span>
+    <h3 class="modal-header">Hello, <span class='nameDisplay text-primary'></span></h3>
+    <div class="role-details">
+      <div class="row topic-row">
+        <span class='topicDisplayLabel'>
+          <strong>Topic: </strong>
+        </span>
+        <span class='stat topicDisplay text-success'></span>
+      </div>
+      <div class="row category-row">
+        <span><strong>Category: </strong></span>
+        <span class='categoryDisplay'></span>
+        <span class='impostorDisplay'></span>
+      </div>
+    </div>
+    <p class="helper-text text-muted">Make sure your screen is hidden from others!</p>
+    <button class="button large expanded primary-action-btn" data-close aria-label="Close role reveal modal" type="button">
+      <span aria-hidden="true">I've memorized my role</span>
+    </button>
   </div>
-  <div class="row">
-    <span><strong>Category: </strong></span>
-    <span class='categoryDisplay'></span>
-    <span class='impostorDisplay'></span>
-  </div>
-  <button class="button large expanded" data-close aria-label="Close modal" type="button">
-    <span aria-hidden="true">Okay!</span>
-  </button>
   <button class="close-button" data-close aria-label="Close modal" type="button">
     <span aria-hidden="true">&times;</span>
   </button> 
-
 </div>
 
-<div id='revealModal' class="reveal" data-reveal>
-<strong class='impostorName'></strong> was the impostor!<br/>
-<label>The topic was "<strong class='topic'></strong>"</label>
-<h3></h3>
-<button id="exitRevealModalButton" class="button expanded success" data-close aria-label="Close modal" type="button">
-  <span aria-hidden="true">OK!  New Game!</span>
-</button>
-<button class="close-button" data-close aria-label="Close modal" type="button">
-  <span aria-hidden="true">&times;</span>
-</button> 
+<div id='revealModal' class="reveal text-center" data-reveal aria-labelledby="revealModalTitle">
+  <div class="game-over-card">
+    <h3 id="revealModalTitle" class="modal-header">Game Over - Impostor Revealed</h3>
+    <p class="impostor-reveal-text"><strong class='impostorName text-alert'></strong> was the Impostor!</p>
+    <label class="topic-reveal-label">The topic was "<strong class='topic text-success'></strong>"</label>
+    <div class="spacer"></div>
+    <button id="exitRevealModalButton" class="button expanded success primary-action-btn" data-close aria-label="Close modal" type="button">
+      <span aria-hidden="true">Start a New Canvas</span>
+    </button>
+  </div>
+  <button class="close-button" data-close aria-label="Close modal" type="button">
+    <span aria-hidden="true">&times;</span>
+  </button>
 </div>
 
-<div id='topicInputModal' class="reveal" data-reveal>
-  <h3>Please enter topic and a category</h3>
+<div id='topicInputModal' class="reveal" data-reveal aria-labelledby="topicModalTitle">
+  <h3 id="topicModalTitle">Set a Secret Topic</h3>
+  <div id="topicErrorMsg" class="form-error-message" aria-live="polite"></div>
   <label>Topic: 
-    <input id='topicInput' type='text' placeholder='Topic to guess'/>
+    <input id='topicInput' type='text' placeholder="e.g., 'The Mona Lisa'" aria-describedby="topicErrorMsg"/>
   </label>
   <label>Category: 
-    <input id='categoryInput' type='text' placeholder='category (a clue)'/>
+    <input id='categoryInput' type='text' placeholder="e.g., 'Famous Paintings' (Required)" aria-describedby="topicErrorMsg"/>
   </label>
-  <a id="saveAndExitTopicInputModalButton" class="button large success expanded" data-close>Save</a>
+  <a id="saveAndExitTopicInputModalButton" class="button large success expanded">Save</a>
   <a id="exitTopicInputModalButton" class="button large expanded alert" data-close>Cancel</a>  
   <button class="close-button" data-close aria-label="Close modal" type="button">
     <span aria-hidden="true">&times;</span>
@@ -123,16 +154,11 @@
 
 
 <li id='playerLiToClone' style='display:none'> 
-  <div class='row'>
-    <div class='small-9 large-9 columns'>                
-      <input type='text' class='playerNameInput' 
-             oninput='nameInputChanged(this);' 
-             value='TEMPLATE VALUE' />
-    </div>
-    <div class='small-3 large-3 columns'>
-      <button type='button' class='button deletePlayer alert expanded' 
-              onclick='deletePlayer(this);'>del</button>
-    </div>
+  <div class='player-card'>
+    <input type='text' class='playerNameInput' placeholder="e.g. Picasso" value='TEMPLATE VALUE' aria-label="Player Name" />
+    <button type='button' class='button deletePlayer alert hollow remove-player-btn' aria-label="Delete Player">
+      <span aria-hidden="true">&times;</span>
+    </button>
   </div>
 </li>
 
